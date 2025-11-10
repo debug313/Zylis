@@ -25,7 +25,7 @@ Zylis enables users to build sophisticated business automation workflows through
 ## Architecture
 
 - **Backend**: FastAPI + MongoDB + Beanie
-- **Frontend**: React + TypeScript + shadcn/ui
+- **Frontend**: React + JavaScript + shadcn/ui
 - **Agents**: Google ADK (Python) + A2A Protocol
 - **Code Generation**: Gemini 2.0 Flash
 

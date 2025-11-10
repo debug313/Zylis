@@ -81,17 +81,17 @@ Platform Provides:           Generated Per Workflow:
 ```
 zylis/
 ├── packages/                       # Shared packages
-│   ├── shared-types/              # TypeScript/Python shared types
-│   │   ├── entities.ts            # Entity schemas
-│   │   ├── workflows.ts           # Workflow types
-│   │   └── agents.ts              # Agent metadata types
+│   ├── shared-types/              # JavaScript/Python shared types
+│   │   ├── entities.js            # Entity schemas
+│   │   ├── workflows.js           # Workflow types
+│   │   └── agents.js              # Agent metadata types
 │   │
 │   ├── sdk/                       # Zylis SDK (like base44Client)
 │   │   ├── frontend/              # React SDK
-│   │   │   ├── index.ts           # Main export
+│   │   │   ├── index.js           # Main export
 │   │   │   ├── api/               # API client
 │   │   │   ├── hooks/             # React Query hooks
-│   │   │   └── types/             # TypeScript types
+│   │   │   └── types/             # Type definitions
 │   │   │
 │   │   └── python/                # Python SDK
 │   │       ├── __init__.py
@@ -162,14 +162,14 @@ zylis/
 │   │
 │   └── frontend/                  # React application
 │       ├── src/
-│       │   ├── main.tsx          # Entry point
-│       │   ├── App.tsx           # Root component
+│       │   ├── main.jsx          # Entry point
+│       │   ├── App.jsx           # Root component
 │       │   │
 │       │   ├── pages/            # Platform pages
-│       │   │   ├── Dashboard.tsx # User dashboard
-│       │   │   ├── WorkflowBuilder.tsx # Create workflow
-│       │   │   ├── WorkflowList.tsx # Workflow management
-│       │   │   └── WorkflowDetail.tsx # Workflow details
+│       │   │   ├── Dashboard.jsx # User dashboard
+│       │   │   ├── WorkflowBuilder.jsx # Create workflow
+│       │   │   ├── WorkflowList.jsx # Workflow management
+│       │   │   └── WorkflowDetail.jsx # Workflow details
 │       │   │
 │       │   ├── components/       # Platform components
 │       │   │   ├── layout/       # Layout components
@@ -177,16 +177,16 @@ zylis/
 │       │   │   └── agent/        # Agent UI
 │       │   │
 │       │   ├── hooks/            # Custom React hooks
-│       │   │   ├── useZylis.ts   # Zylis SDK hook
-│       │   │   ├── useWorkflow.ts # Workflow operations
-│       │   │   └── useAgent.ts   # Agent operations
+│       │   │   ├── useZylis.js   # Zylis SDK hook
+│       │   │   ├── useWorkflow.js # Workflow operations
+│       │   │   └── useAgent.js   # Agent operations
 │       │   │
 │       │   └── lib/              # Utilities
-│       │       ├── zylisClient.ts # API client (like base44Client)
-│       │       └── utils.ts      # Helper functions
+│       │       ├── zylisClient.js # API client (like base44Client)
+│       │       └── utils.js      # Helper functions
 │       │
 │       ├── package.json
-│       └── vite.config.ts
+│       └── vite.config.js
 │
 ├── generated/                      # Generated content (gitignored)
 │   └── workflows/                 # User workflows
@@ -205,9 +205,9 @@ zylis/
 │       │   │       └── agent_executor.py
 │       │   │
 │       │   ├── ui/               # Custom React UI
-│       │   │   ├── WorkflowUI.tsx # Main UI component
+│       │   │   ├── WorkflowUI.jsx # Main UI component
 │       │   │   ├── components/   # Custom components
-│       │   │   └── state.ts      # Workflow state
+│       │   │   └── state.js      # Workflow state
 │       │   │
 │       │   ├── config/           # Workflow configuration
 │       │   │   ├── workflow.json # Workflow metadata
@@ -552,7 +552,7 @@ class UIGenerator:
             ui_code = await self.llm.fix_react_code(ui_code, validation.errors)
 
         # 4. Write component file
-        ui_path = f"generated/workflows/{workflow.id}/ui/WorkflowUI.tsx"
+        ui_path = f"generated/workflows/{workflow.id}/ui/WorkflowUI.jsx"
         await write_file(ui_path, ui_code)
 
         return ui_path
@@ -560,7 +560,7 @@ class UIGenerator:
 
 **UI Template Pattern** (base44 style):
 ```typescript
-// WorkflowUI.tsx template
+// WorkflowUI.jsx template
 import React from "react";
 import { zylis } from "@/lib/zylisClient";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -711,12 +711,12 @@ class IntegrationRegistry:
 
 ---
 
-### 2. **PLATFORM FRONTEND** (React + TypeScript)
+### 2. **PLATFORM FRONTEND** (React + JavaScript)
 
 #### Zylis SDK (like base44Client)
 
 ```typescript
-// packages/sdk/frontend/index.ts
+// packages/sdk/frontend/index.js
 class ZylisClient {
   private baseUrl: string;
   private token: string | null;
@@ -774,7 +774,7 @@ export const zylis = new ZylisClient();
 #### Dashboard Page
 
 ```typescript
-// platform/frontend/src/pages/Dashboard.tsx
+// platform/frontend/src/pages/Dashboard.jsx
 export default function Dashboard() {
   const { data: workflows, isLoading } = useQuery({
     queryKey: ['workflows'],
@@ -803,7 +803,7 @@ export default function Dashboard() {
 #### Workflow Builder Page
 
 ```typescript
-// platform/frontend/src/pages/WorkflowBuilder.tsx
+// platform/frontend/src/pages/WorkflowBuilder.jsx
 export default function WorkflowBuilder() {
   const [prompt, setPrompt] = useState("");
 
@@ -847,7 +847,7 @@ export default function WorkflowBuilder() {
 #### Workflow Detail Page (with Dynamic UI)
 
 ```typescript
-// platform/frontend/src/pages/WorkflowDetail.tsx
+// platform/frontend/src/pages/WorkflowDetail.jsx
 export default function WorkflowDetail({ id }: { id: string }) {
   const { data: workflow } = useQuery({
     queryKey: ['workflow', id],
@@ -1199,7 +1199,7 @@ async def list_workflows(current_user: User = Depends(get_current_user)):
 
 **Frontend Storage**:
 ```typescript
-// packages/sdk/frontend/index.ts
+// packages/sdk/frontend/index.js
 class ZylisClient {
   private token: string | null;
 
@@ -1260,7 +1260,7 @@ mutate("Build a social media campaign manager");
 # - orchestrator agent
 
 # UI Builder generates:
-# - WorkflowUI.tsx with entity queries
+# - WorkflowUI.jsx with entity queries
 
 # Entity Builder generates:
 # - SocialPost entity schema
@@ -1305,7 +1305,7 @@ class ContentWriterAgent:
 
 #### **4. Generated UI Code**
 ```typescript
-// generated/workflows/{id}/ui/WorkflowUI.tsx
+// generated/workflows/{id}/ui/WorkflowUI.jsx
 import { zylis } from '@/lib/zylisClient';
 import { useQuery, useMutation } from '@tanstack/react-query';
 
@@ -1434,7 +1434,7 @@ if artifact.metadata.get('entity_type'):
 - [ ] File management for generated code
 
 **Frontend**:
-- [ ] Vite + React + TypeScript setup
+- [ ] Vite + React + JavaScript setup
 - [ ] Zylis SDK implementation
 - [ ] shadcn/ui integration
 - [ ] Dashboard page
@@ -1571,11 +1571,11 @@ These are the technology stack choices that define the platform:
 
 ### 1. **Language Choices** (Simple, Opinionated)
 - **Backend**: Python 3.10+ (ADK compatibility + FastAPI ecosystem)
-- **Frontend**: TypeScript + React 18 (type safety for platform, base44 pattern)
+- **Frontend**: JavaScript + React 18 (simpler for LLM, base44 pattern)
 - **Generated Agents**: Python (ADK requirement)
-- **Generated UI**: JavaScript React (simpler for LLM generation, base44 pattern)
+- **Generated UI**: JavaScript React (same as platform frontend)
 
-**Why**: ADK is Python-only. FastAPI + Beanie is proven. React for both platform and generated UIs keeps patterns consistent.
+**Why**: ADK is Python-only. FastAPI + Beanie is proven. JavaScript for all frontend code keeps it simple and consistent for LLM generation.
 
 ---
 
@@ -1701,7 +1701,7 @@ workflows/{workflow-id}/
 ├── agents/           # All agents
 │   └── orchestrator/ # Entry point
 ├── ui/              # Custom UI
-│   └── WorkflowUI.tsx
+│   └── WorkflowUI.jsx
 ├── config/          # Configuration
 │   ├── workflow.json
 │   └── agents.json
