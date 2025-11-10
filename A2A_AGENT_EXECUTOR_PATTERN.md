@@ -1,1 +1,0 @@
-# AgentExecutor Pattern Extraction Report

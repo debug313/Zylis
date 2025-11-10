@@ -23,10 +23,11 @@ This MVP is designed for **speed and simplicity** while maintaining a **solid, e
 1. **No Docker**: All agents run in shared Python process (upgrade path exists)
 2. **Read-Only Agents**: Agents query DB, platform writes (security first, easy to change)
 3. **Custom JWT Auth**: Simple FastAPI auth (no third-party services)
-4. **Gemini Primary**: Single LLM for generation (can add routing later)
+4. **Multi-LLM Support**: Gemini/Claude/GPT via ADK's native providers (user selects per workflow)
 5. **Template-Based**: Use proven adk-samples patterns (consistency over creativity)
 6. **MongoDB Only**: No multi-database support (keeps schema simple)
 7. **shadcn/ui Only**: Single component library (LLM knows patterns)
+8. **SSE Streaming**: Real-time event streaming for agent transparency (A2A protocol)
 
 ### 📦 **Patterns Borrowed (Stand on Shoulders)**
 - **base44**: Entity system, SDK pattern, frontend structure, auth
@@ -1235,6 +1236,177 @@ class ZylisClient {
 
 ---
 
+## AGENT OBSERVABILITY & TRANSPARENCY
+
+**Critical for MVP**: Users need real-time visibility into what agents are doing. This section covers event streaming, task tracking, and agent monitoring.
+
+### Event Streaming Architecture (A2A Protocol)
+
+**File:** `references/A2A/docs/topics/streaming-and-async.md`
+
+**SSE Streaming Pattern:**
+```
+Client → POST /workflows/{id}/execute/stream
+Server → Content-Type: text/event-stream
+
+data: {"kind":"task","id":"task-123","status":{"state":"submitted"}}
+data: {"kind":"status-update","taskId":"task-123","status":{"state":"working"}}
+data: {"kind":"artifact-update","taskId":"task-123","artifact":{...}}
+data: {"kind":"status-update","taskId":"task-123","status":{"state":"completed"},"final":true}
+```
+
+### Task States
+
+```typescript
+enum TaskState {
+  submitted,      // Queued for execution
+  working,        // Active processing
+  input_required, // Needs user input
+  completed,      // Success (terminal)
+  failed,         // Error (terminal)
+  canceled        // User canceled (terminal)
+}
+```
+
+### Real-Time UI Pattern
+
+**File:** `references/a2a-samples/samples/python/agents/airbnb_planner_multiagent/host_agent/__main__.py`
+
+```javascript
+// Frontend workflow monitor
+async function executeWorkflowStream(workflowId, input) {
+  const response = await fetch(`/workflows/${workflowId}/execute/stream`, {
+    method: 'POST',
+    headers: {'Authorization': `Bearer ${token}`},
+    body: JSON.stringify(input)
+  });
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) break;
+
+    const chunk = decoder.decode(value);
+    for (const line of chunk.split('\n')) {
+      if (line.startsWith('data: ')) {
+        const event = JSON.parse(line.slice(6));
+
+        // Update UI based on event type
+        if (event.kind === 'status-update') {
+          updateAgentStatus(event);
+        } else if (event.kind === 'artifact-update') {
+          updateArtifacts(event);
+        }
+      }
+    }
+  }
+}
+```
+
+### ADK Runner Event Streaming
+
+**File:** `references/adk-python/src/google/adk/runners.py`
+
+```python
+# Capture all agent execution events
+async def stream_agent_events(runner, user_id, session_id, message):
+    events_log = []
+
+    async for event in runner.run_async(user_id, session_id, message):
+        # Track every event
+        events_log.append({
+            'id': event.id,
+            'timestamp': event.timestamp,
+            'author': event.author,
+            'partial': event.partial,
+            'error': event.error_code
+        })
+
+        # Detect event types
+        if event.get_function_calls():
+            # Agent calling a tool
+            for call in event.get_function_calls():
+                print(f"Tool Call: {call.name}({call.args})")
+
+        if event.is_final_response():
+            # Agent finished
+            final_text = ''.join([p.text for p in event.content.parts if p.text])
+            print(f"Final Response: {final_text}")
+
+    return events_log
+```
+
+### Multi-Agent Tracking Pattern
+
+**File:** `references/a2a-samples/samples/python/agents/airbnb_planner_multiagent/host_agent/routing_agent.py`
+
+```python
+# State-based tracking
+async def send_message(self, agent_name: str, task: str, tool_context: ToolContext):
+    state = tool_context.state
+    state['active_agent'] = agent_name  # Track which agent is running
+    state['task_id'] = task_id
+    state['context_id'] = context_id
+
+    client = self.remote_agent_connections[agent_name]
+    response = await client.send_message(...)
+
+    # Log full A2A response
+    print(f"Agent {agent_name} response:", response.model_dump_json(indent=2))
+
+    return response
+```
+
+### OpenTelemetry Integration
+
+**File:** `references/a2a-samples/samples/python/agents/a2a_telemetry/__main__.py`
+
+```python
+from opentelemetry import trace
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
+
+# Setup tracing
+tracer_provider = TracerProvider()
+trace.set_tracer_provider(tracer_provider)
+tracer_provider.add_span_processor(
+    BatchSpanProcessor(OTLPSpanExporter(endpoint="http://localhost:4317"))
+)
+
+# Auto-instrument FastAPI
+FastAPIInstrumentor().instrument_app(app)
+
+# Custom spans
+tracer = trace.get_tracer(__name__)
+with tracer.start_as_current_span("workflow_execution") as span:
+    span.set_attribute("workflow.id", workflow_id)
+    span.set_attribute("task.id", task.id)
+    result = await execute_workflow()
+```
+
+### Logging & Monitoring Requirements
+
+**For MVP:**
+1. **SSE Streaming** - Real-time task status updates to UI
+2. **Session Storage** - Store execution history in MongoDB
+3. **Console Logging** - Agent calls, responses, errors
+4. **Event Timeline** - Visual timeline in UI showing agent activity
+
+**Post-MVP:**
+5. **OpenTelemetry** - Distributed tracing with Jaeger
+6. **Metrics** - Prometheus metrics (task rate, latency, errors)
+7. **Alerts** - PagerDuty/Slack for failures
+
+**Pattern Files:**
+- SSE Streaming: `OBSERVABILITY_PATTERNS.md` (Section 1)
+- Multi-Agent Tracking: `OBSERVABILITY_PATTERNS.md` (Section 3)
+- ADK Events: `OBSERVABILITY_PATTERNS.md` (Section 4)
+- Production UI: `OBSERVABILITY_PATTERNS.md` (Section 5)
+
+---
+
 ## DATA FLOW & ENTITY INTEGRATION
 
 This section shows how data flows from agent → database → UI automatically.
@@ -1636,14 +1808,20 @@ These are the technology stack choices that define the platform:
 
 ---
 
-### 7. **LLM Provider** (Gemini Primary)
-- **Primary**: Gemini 2.0 Flash (cost-effective, fast, structured output)
-- **Fallback**: Claude Sonnet 4 (complex workflows, higher quality)
-- **Abstraction**: LLM client wrapper allows swapping
+### 7. **LLM Provider** (Multi-LLM via ADK Native Support)
+- **Providers**: Gemini (native), Claude (via Vertex AI), GPT/Azure/Others (via LiteLLM)
+- **User Choice**: Users select LLM per workflow (Gemini 2.5 Flash, Claude 3.5 Sonnet, GPT-4o, etc.)
+- **Implementation**: ADK's built-in `Gemini()`, `Claude()`, `LiteLlm()` classes
+- **No Custom Abstraction**: ADK already has multi-provider support with unified interface
 
-**Why**: Gemini Flash is cheap ($0.075/1M tokens) and fast. Claude for when quality matters more than cost.
+**Why**: ADK natively supports multiple providers via `BaseLlm` interface and registry pattern. No need to build custom LiteLLM wrapper - just use ADK's providers directly.
 
-**Code Generation**: Start with single model, add routing logic post-MVP
+**Pattern**: See `references/adk-python/src/google/adk/models/` for provider implementations.
+
+**File Paths**:
+- Gemini: `references/adk-python/src/google/adk/models/google_llm.py`
+- Claude: `references/adk-python/src/google/adk/models/anthropic_llm.py`
+- LiteLLM: `references/adk-python/src/google/adk/models/lite_llm.py`
 
 ---
 
