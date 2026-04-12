@@ -1,60 +1,29 @@
-# Zylis
+# Zylis Archive
 
-**AI-Powered Business Automation Workflow Platform**
+Planning and research repo for an earlier Zylis product direction focused on workflow generation, agent orchestration, and reference gathering.
 
-Zylis enables users to build sophisticated business automation workflows through natural language. Unlike traditional low-code platforms, Zylis generates multi-agent AI systems with custom UIs tailored to each workflow.
+## Project Status
 
-## What It Does
+This repository is being open sourced as-is. It may or may not be in working condition. Most of the work here came from vibe-coding experiments by an engineer with very little coding experience, so this repo should be treated as an archive of plans, transcripts, and reference notes rather than a maintained application.
 
-**Input**: "Build me a social media campaign manager that researches trending topics and generates posts"
+## What Is Here
 
-**Output**:
-- Multi-agent AI system (researcher, writer, validator, orchestrator)
-- Custom React UI (post gallery, calendar, analytics)
-- Database entities (SocialPost, Topic)
-- Complete workflow ready to execute
+- Product plans and transcripts
+- Architecture and observability notes
+- Reference-cloning scripts
+- Supporting docs under `docs/`
 
-## Core Features (MVP)
+## Local Run
 
-- 🤖 **LLM-Generated Agents**: ADK-based Python agents created from natural language
-- 🎨 **Custom UI Generation**: React interfaces tailored to each workflow
-- 🔗 **Multi-Agent Orchestration**: A2A protocol for agent collaboration
-- 💾 **Dynamic Data Modeling**: base44-style entity system
-- ⚡ **Real-Time Execution**: Live progress tracking and updates
+There is no confirmed runnable application in this repository.
 
-## Architecture
+Requirements:
+- None if you only want to read the documents
+- Bash or PowerShell only if you want to run the reference-cloning scripts
 
-- **Backend**: FastAPI + MongoDB + Beanie
-- **Frontend**: React + JavaScript + shadcn/ui
-- **Agents**: Google ADK (Python) + A2A Protocol
-- **Code Generation**: Gemini 2.0 Flash
+If you want to inspect the material locally, clone the repo and open the Markdown files in your editor of choice.
 
-## Project Structure
+## Notes
 
-```
-zylis/
-├── packages/           # Shared SDKs, types, components, templates
-├── platform/           # Core platform (backend + frontend)
-├── runtime/            # Agent server and orchestration
-├── generated/          # User workflows (gitignored)
-├── references/         # External repos (gitignored)
-├── docs/              # Documentation
-└── scripts/           # Development scripts
-```
-
-## Development Status
-
-🚧 **MVP in Development** - See [PLAN.md](./PLAN.md) for complete architecture and roadmap.
-
-## Quick Start
-
-Coming soon - MVP Phase 1 in progress.
-
-## Documentation
-
-- [PLAN.md](./PLAN.md) - Complete architecture and implementation plan
-- [TRANSCRIPT.md](./TRANSCRIPT.md) - Design discussions and decisions
-
-## License
-
-TBD
+- This repo is documentation-heavy and code-light.
+- Use it as an archive of ideas and planning work, not as a supported software project.
