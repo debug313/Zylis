@@ -72,3 +72,6 @@ Thumbs.db
 *.tmp
 *.temp
 .cache/
+
+# Non-public captured docs
+docs/base44/

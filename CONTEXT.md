@@ -1361,5 +1361,5 @@ support multiple llm providers So check before we add an abstraction layer the G
           name = "users"  # MongoDB collection name
 
   # Usage
-  user = await User.find_one(User.email == "sample_user")
+  user = await User.find_one(User.email == "[sample-user]")
   await user.save()
